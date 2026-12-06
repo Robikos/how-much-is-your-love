@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How much is your Love? Test zgodności pary</title>
+<style>
+  :root{
+    --bg:#fff7f0; --card:#ffffff; --ink:#2b2230; --muted:#7b6f85; --line:#f0e1d6;
+    --brand:#ff5d73; --brand2:#ffb347; --ok:#2bb673; --bad:#e8506a; --mid:#f5a623;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1b1620; --card:#251e2c; --ink:#f6eefa; --muted:#a99bb6; --line:#3a2f44; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+  .wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+  h1{font-size:2rem;margin:.2em 0;line-height:1.1}
+  h2{font-size:1.35rem;margin:.3em 0 .6em}
+  p{margin:.4em 0}
+  .muted{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 24px rgba(120,60,60,.08)}
+  .hero{text-align:center;padding:30px 10px 10px}
+  .hero .big{font-size:3.4rem}
+  input[type=text]{width:100%;padding:14px 16px;font-size:1.05rem;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);outline:none}
+  input[type=text]:focus{border-color:var(--brand)}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  button{font:inherit;cursor:pointer}
+  .btn{display:inline-block;width:100%;padding:14px 18px;border:0;border-radius:14px;font-weight:700;font-size:1.05rem;color:#fff;background:linear-gradient(135deg,var(--brand),var(--brand2));box-shadow:0 6px 16px rgba(255,93,115,.3);margin-top:18px}
+  .btn:disabled{opacity:.4;box-shadow:none;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line);box-shadow:none}
+  .row{display:flex;gap:10px}
+  .row .btn{margin-top:12px}
+  .progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin:6px 0 18px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .3s}
+  .who{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted);font-weight:600}
+  .cat{display:inline-block;font-size:.8rem;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+  .q{font-size:1.35rem;font-weight:800;margin:12px 0 14px}
+  .opts{display:grid;gap:10px}
+  .opts.two{grid-template-columns:1fr 1fr}
+  .opt{display:flex;align-items:center;gap:10px;text-align:left;padding:13px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;transition:.12s}
+  .opt:hover{border-color:var(--brand)}
+  .opt.sel{border-color:var(--brand);background:rgba(255,93,115,.12)}
+  .opt .e{font-size:1.4rem}
+  .pass{text-align:center;padding:30px 20px}
+  .pass .big{font-size:3.5rem}
+  .score{position:relative;width:200px;height:200px;margin:10px auto}
+  .score svg{transform:rotate(-90deg)}
+  .score .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .score .num b{font-size:3.2rem;line-height:1}
+  .verdict{text-align:center}
+  .verdict h2{font-size:1.6rem}
+  .bar{margin:12px 0}
+  .bar .top{display:flex;justify-content:space-between;font-weight:700;font-size:.95rem}
+  .bar .track{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:4px}
+  .bar .track i{display:block;height:100%;border-radius:99px}
+  .item{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+  .item:first-child{border-top:0}
+  .item .mark{font-size:1.3rem;grid-row:span 2;align-self:center}
+  .item .qq{font-weight:700}
+  .item .aa{color:var(--muted);font-size:.92rem}
+  .tabs{display:flex;gap:8px;margin:16px 0 4px}
+  .tabs button{flex:1;padding:9px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:700}
+  .tabs button.on{border-color:var(--brand);background:rgba(255,93,115,.12)}
+  .hidden{display:none}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:.25s}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="toast" id="toast">Skopiowano!</div>
+
+<script>
+/* ---------- PYTANIA ----------
+   ordinal:true  -> odpowiedzi leżą na skali, bliskie odpowiedzi dają częściowe punkty
+   w pozostałych: zgodność = 100% albo 0%
+*/
+const Q = [
+  // McDonald's
+  {c:"McDonald's", e:"🍔", q:"Najlepsza kanapka z McDonald's?", o:["Big Mac","McRoyal","Cheeseburger","McChicken","Wege / ryba"]},
+  {c:"McDonald's", e:"🍟", q:"Frytki czy nuggetsy?", o:["Frytki","Nuggetsy","Oba, nie wybieram"]},
+  {c:"McDonald's", e:"🥤", q:"Do tego zawsze zamawiam…", o:["Colę","Fantę / Sprite'a","Shake'a","Wodę","Kawę"]},
+  {c:"McDonald's", e:"📅", q:"Jak często ląduję w McDonald's?", ord:true, o:["Prawie nigdy","Kilka razy w roku","Raz w miesiącu","Co tydzień","Prawie codziennie"]},
+  {c:"McDonald's", e:"🍦", q:"McFlurry, lody czy nic słodkiego?", o:["McFlurry","Zwykłe lody","Ciastko / ciasto","Nic słodkiego"]},
+  // Pizza
+  {c:"Pizza", e:"🍕", q:"Ulubiona pizza?", o:["Margherita","Pepperoni","Hawajska (z ananasem)","Cztery sery","Capricciosa","Wegetariańska"]},
+  {c:"Pizza", e:"🍍", q:"Ananas na pizzy to…", ord:true, o:["Zbrodnia","Wolałbym bez","Obojętne","Lubię","Uwielbiam"]},
+  {c:"Pizza", e:"🫓", q:"Jakie ciasto na pizzy?", ord:true, o:["Cienkie i chrupiące","Klasyczne","Grube i puszyste"]},
+  {c:"Pizza", e:"🫙", q:"Sos do pizzy:", o:["Czosnkowy","Ostry","Keczup","Pomidorowy","Bez sosu"]},
+  {c:"Pizza", e:"✂️", q:"Skórki od pizzy…", o:["Zjadam wszystko","Zostawiam na talerzu","Maczam w sosie"]},
+  // Warzywa
+  {c:"Warzywa", e:"🥕", q:"Ulubione warzywo?", o:["Pomidor","Ogórek","Marchewka","Ziemniak","Papryka","Brokuł"]},
+  {c:"Warzywa", e:"🧅", q:"Cebula na kanapce?", ord:true, o:["Nigdy","Raczej nie","Może być","Chętnie","Zawsze"]},
+  {c:"Warzywa", e:"🥒", q:"Ogórek: kiszony czy świeży?", o:["Kiszony","Świeży","Konserwowy","Żaden"]},
+  {c:"Warzywa", e:"🥔", q:"Ziemniaki najlepsze…", o:["Puree","Gotowane z koperkiem","Frytki","Pieczone","Placki ziemniaczane"]},
+  // Owoce
+  {c:"Owoce", e:"🍓", q:"Ulubiony owoc?", o:["Truskawka","Jabłko","Banan","Arbuz","Winogrono","Mango"]},
+  {c:"Owoce", e:"🍑", q:"Owoce w ciepły dzień:", o:["Arbuz","Truskawki / maliny","Winogrona","Brzoskwinie","Lody owocowe"]},
+  {c:"Owoce", e:"🍌", q:"Banan jest najlepszy, gdy…", ord:true, o:["Zielony","Żółty","Z brązowymi kropkami"]},
+  // Frugo
+  {c:"Frugo", e:"🧃", q:"Ulubione Frugo?", o:["Czerwone","Zielone","Żółte","Niebieskie","Pomarańczowe","Nie piję Frugo"]},
+  {c:"Frugo", e:"🥤", q:"Frugo z dzieciństwa czy z dziś?", o:["Z dzieciństwa, pamiętam!","Dziś też piję","Wolę coś innego"]},
+  // Reszta życia
+  {c:"Jedzenie ogólnie", e:"🍫", q:"Słodkie czy słone?", o:["Słodkie","Słone","Pół na pół"]},
+  {c:"Jedzenie ogólnie", e:"🍳", q:"Idealne śniadanie?", o:["Jajecznica","Kanapki","Płatki z mlekiem","Naleśniki","Nie jem śniadań"]},
+  {c:"Jedzenie ogólnie", e:"🌶️", q:"Ostre jedzenie?", ord:true, o:["Bez pieprzu!","Delikatnie","Średnio","Ostro","Im ostrzej, tym lepiej"]},
+  {c:"Jedzenie ogólnie", e:"🥙", q:"Kebab:", o:["W bułce","W tortilli","Na talerzu","Nie jem kebabów"]},
+  {c:"Jedzenie ogólnie", e:"🥟", q:"Pierogi:", o:["Ruskie","Z mięsem","Z kapustą i grzybami","Z owocami","Z serem"]},
+  {c:"Jedzenie ogólnie", e:"☕", q:"Poranny napój?", o:["Kawa","Herbata","Kakao","Sok","Woda"]},
+  {c:"Jedzenie ogólnie", e:"🍨", q:"Ulubione lody?", o:["Waniliowe","Czekoladowe","Truskawkowe","Pistacjowe","Smerfowe / gumy balonowej"]},
+  {c:"Jedzenie ogólnie", e:"🍝", q:"Wspólna kolacja, wybieramy:", o:["Pizzę","Makaron","Sushi","Burgery","Domowy obiad"]},
+];
+
+/* ---------- OPISY WYNIKÓW ---------- */
+const VERDICTS = [
+  [90,"💍","Dusze bliźniacze (kulinarne)","Wasze kubki smakowe biją w jednym rytmie. Nikt nie będzie się kłócił o to, co zamówić. Możecie spokojnie dzielić jedną porcję frytek."],
+  [75,"😍","Para idealna do wspólnego stołu","Zgadzacie się w większości spraw, a różnice to tylko pikanteria. Przy takim dopasowaniu zawsze znajdziecie coś, co zjecie razem."],
+  [60,"😊","Całkiem dobrze dobrani","Sporo Was łączy, a kilka różnic to dobry pretekst, żeby spróbować czegoś nowego. Zamawiajcie dwie różne rzeczy i dzielcie się po połowie."],
+  [45,"🤔","Przeciwieństwa się przyciągają","Gusta macie różne, ale to nie wada. Ważne, żeby przed zamówieniem wiedzieć, kto płaci za ananasa."],
+  [30,"😅","Negocjacje obowiązkowe","Przy wyborze restauracji czeka Was dyplomacja. Warto ustalić zasadę: raz Ty wybierasz, raz druga osoba."],
+  [0,"🙈","Dwa różne światy","Prawie we wszystkim się różnicie. Ale podobno właśnie to daje najciekawsze kolacje. Zawsze możecie zamówić osobno."],
+];
+const verdictFor = p => VERDICTS.find(v => p >= v[0]);
+
+/* ---------- STAN ---------- */
+const state = { screen:"start", mode:"local", names:["",""], answers:[[],[]], who:0, i:0, tab:"all" };
+
+/* ---------- LINKI (bez serwera: dane w części po #) ---------- */
+const SIG = Q.length + "-" + Q.reduce((t,q)=>t+q.o.length,0);   // zmienia się, gdy zmienią się pytania
+const enc = a => a.join("");
+const dec = s => (s && s.length===Q.length && [...s].every((d,i)=>/\d/.test(d) && +d < Q[i].o.length)) ? [...s].map(Number) : null;
+const cleanName = n => (n||"").replace(/~/g,"").slice(0,20);
+const base = () => location.href.split("#")[0];
+const inviteLink = () => `${base()}#i~${SIG}~${encodeURIComponent(cleanName(state.names[0]))}~${enc(state.answers[0])}`;
+const resultLink = () => `${base()}#r~${SIG}~${encodeURIComponent(cleanName(state.names[0]))}~${enc(state.answers[0])}~${encodeURIComponent(cleanName(state.names[1]))}~${enc(state.answers[1])}`;
+// zwraca "ok" (hash wczytany), "old" (inna wersja pytań), "bad" lub null (brak hasha)
+function readHash(){
+  const h = location.hash.slice(1); if(!h) return null;
+  const p = h.split("~");
+  if((p[0]!=="i" && p[0]!=="r")) return "bad";
+  if(p[1]!==SIG) return "old";
+  try{
+    if(p[0]==="i"){
+      const a = dec(p[3]); if(!a) return "bad";
+      state.names = [decodeURIComponent(p[2]), ""]; state.answers = [a,[]]; state.mode="invite"; return "ok";
+    }
+    const a = dec(p[3]), b = dec(p[5]); if(!a||!b) return "bad";
+    state.names = [decodeURIComponent(p[2]), decodeURIComponent(p[4])]; state.answers=[a,b]; state.mode="result"; return "ok";
+  }catch(e){ return "bad"; }
+}
+const app = document.getElementById("app");
+const $ = (h) => { app.innerHTML = h; window.scrollTo(0,0); };
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nm = i => state.names[i] || (i ? "Osoba 2" : "Osoba 1");
+
+/* ---------- EKRANY ---------- */
+function start(msg){
+  state.screen="start";
+  if(state.mode==="invite"){
+    $(`
+    <div class="hero"><div class="big">💌</div>
+      <h1>${esc(nm(0))} zaprasza Cię do testu</h1>
+      <p class="muted">Odpowiedz na ${Q.length} pytań o jedzeniu: McDonald's, pizza, Frugo i inne. Na koniec zobaczysz, na ile pasujecie do siebie.</p>
+    </div>
+    <div class="card">
+      <label for="n1">Twoje imię</label>
+      <input type="text" id="n1" maxlength="20" placeholder="np. Tomek" value="${esc(state.names[1])}">
+      <button class="btn" id="go">Zaczynamy</button>
+    </div>`);
+    go.onclick = () => { state.names[1]=n1.value.trim(); state.answers[1]=[]; state.who=1; state.i=0; question(); };
+    return;
+  }
+  $(`
+  <div class="hero"><div class="big">💘🍕🍟</div>
+    <h1>How much is your Love? 💘</h1>
+    <p class="muted">Sprawdźcie, jak bardzo pasujecie do siebie pod względem McDonald's, pizzy, warzyw, owoców, Frugo i nie tylko.</p>
+  </div>
+  ${msg ? `<div class="card" style="margin-bottom:14px;border-color:var(--bad)">${msg}</div>` : ""}
+  <div class="card">
+    <label for="n0">Twoje imię</label>
+    <input type="text" id="n0" maxlength="20" placeholder="np. Ania" value="${esc(state.names[0])}">
+    <div id="n1box" class="hidden">
+      <label for="n1">Imię drugiej osoby</label>
+      <input type="text" id="n1" maxlength="20" placeholder="np. Tomek" value="${esc(state.names[1])}">
+    </div>
+    <p class="muted" style="font-size:.9rem;margin-top:14px">${Q.length} pytań. Wybierz, jak chcecie grać:</p>
+    <button class="btn" id="goLink">📨 Wyślę partnerowi link</button>
+    <button class="btn ghost" id="goLocal">📱 Gramy na jednym telefonie</button>
+  </div>`);
+  goLink.onclick = () => {
+    state.mode="link"; state.names=[n0.value.trim(), ""]; state.answers=[[],[]]; state.who=0; state.i=0;
+    handoffSolo();
+  };
+  goLocal.onclick = () => {
+    if(n1box.classList.contains("hidden")){ n1box.classList.remove("hidden"); n1.focus(); goLocal.textContent="Zaczynamy"; return; }
+    state.mode="local"; state.names=[n0.value.trim(), n1.value.trim()]; state.answers=[[],[]]; state.who=0; state.i=0;
+    handoff();
+  };
+}
+
+function handoffSolo(){
+  state.screen="handoff";
+  $(`
+  <div class="card pass">
+    <div class="big">📨</div>
+    <h2>${esc(nm(0))}, Twoja kolej</h2>
+    <p class="muted">Najpierw odpowiedz Ty. Na koniec dostaniesz link do wysłania partnerowi.</p>
+    <button class="btn" id="ok">Zaczynamy</button>
+  </div>`);
+  ok.onclick = () => { state.i = 0; question(); };
+}
+
+function shareScreen(){
+  state.screen="share";
+  const link = inviteLink();
+  $(`
+  <div class="card pass">
+    <div class="big">🎉</div>
+    <h2>Gotowe, ${esc(nm(0))}!</h2>
+    <p class="muted">Wyślij ten link partnerowi. Po odpowiedzeniu na pytania zobaczy wynik zgodności i będzie mógł odesłać Ci link do wyniku.</p>
+    <input type="text" id="lnk" readonly value="${esc(link)}" style="margin-top:14px;font-size:.85rem">
+    <button class="btn" id="sh">Udostępnij link</button>
+    <button class="btn ghost" id="cp">Skopiuj link</button>
+    <p class="muted" style="font-size:.85rem;margin-top:16px">Twoje odpowiedzi są zapisane w samym linku (nie trafiają na żaden serwer), więc nie wysyłaj go nikomu poza partnerem.</p>
+    <button class="btn ghost" id="again">Od nowa</button>
+  </div>`);
+  lnk.onclick = () => lnk.select();
+  cp.onclick = () => copy(link, "Link skopiowany!");
+  sh.onclick = () => navigator.share ? navigator.share({title:"How much is your Love?", text:`${nm(0)} zaprasza Cię do testu zgodności 💘`, url:link}).catch(()=>{}) : copy(link,"Link skopiowany!");
+  again.onclick = reset;
+}
+function reset(){ state.mode="local"; state.names=["",""]; state.answers=[[],[]]; history.replaceState(null,"",base()); start(); }
+function copy(txt, msg){
+  (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+    .then(()=>toast(msg)).catch(()=>prompt("Skopiuj:", txt));
+}
+
+function handoff(){
+  state.screen="handoff";
+  $(`
+  <div class="card pass">
+    <div class="big">${state.who ? "👉" : "📱"}</div>
+    <h2>${state.who ? `Teraz ${esc(nm(1))}` : `Zaczyna ${esc(nm(0))}`}</h2>
+    <p class="muted">${state.who
+      ? `Oddaj telefon osobie <b>${esc(nm(1))}</b>. Odpowiedzi poprzedniej osoby są ukryte.`
+      : `Odpowiadaj szczerze! Druga osoba nie może zerkać.`}</p>
+    <button class="btn" id="ok">Jestem gotów/gotowa</button>
+  </div>`);
+  ok.onclick = () => { state.i = 0; question(); };
+}
+
+function question(){
+  state.screen="q";
+  const q = Q[state.i], who = state.who, sel = state.answers[who][state.i];
+  const pct = Math.round(state.i / Q.length * 100);
+  const two = q.o.length <= 3 && q.o.every(o => o.length < 14);
+  $(`
+  <div class="who"><span>${esc(nm(who))}</span><span>${state.i+1} / ${Q.length}</span></div>
+  <div class="progress"><i style="width:${pct}%"></i></div>
+  <div class="card">
+    <span class="cat">${q.e} ${q.c}</span>
+    <div class="q">${q.q}</div>
+    <div class="opts ${two?"two":""}">
+      ${q.o.map((o,k)=>`<button class="opt ${sel===k?"sel":""}" data-k="${k}">${esc(o)}</button>`).join("")}
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="back" ${state.i===0?"disabled":""} style="width:35%">←</button>
+      <button class="btn" id="next" ${sel===undefined?"disabled":""}>${state.i===Q.length-1?"Gotowe!":"Dalej"}</button>
+    </div>
+  </div>`);
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    state.answers[who][state.i] = +b.dataset.k;
+    // krótkie podświetlenie i automatyczne przejście dalej
+    document.querySelectorAll(".opt").forEach(x => x.classList.toggle("sel", x===b));
+    next.disabled = false;
+    setTimeout(advance, 220);
+  });
+  back.onclick = () => { state.i--; question(); };
+  next.onclick = advance;
+}
+function advance(){
+  if(state.screen!=="q" || state.answers[state.who][state.i]===undefined) return;
+  if(state.i < Q.length-1){ state.i++; question(); }
+  else if(state.who===0 && state.mode==="link"){ shareScreen(); }
+  else if(state.who===0){ state.who=1; handoff(); }
+  else results();
+}
+
+/* ---------- OBLICZENIA ---------- */
+function score(q, a, b){
+  if(a===b) return 1;
+  if(q.ord){ return Math.max(0, 1 - Math.abs(a-b)/(q.o.length-1)) * 0.6; } // bliskie = częściowo
+  return 0;
+}
+function compute(){
+  const [A,B] = state.answers;
+  const items = Q.map((q,i)=>({q, a:A[i], b:B[i], s:score(q,A[i],B[i])}));
+  const total = items.reduce((t,x)=>t+x.s,0) / Q.length * 100;
+  const cats = {};
+  items.forEach(x => { (cats[x.q.c] ||= {e:x.q.e, sum:0, n:0}); cats[x.q.c].sum += x.s; cats[x.q.c].n++; });
+  return {items, total:Math.round(total), cats};
+}
+const col = p => p>=70 ? "var(--ok)" : p>=40 ? "var(--mid)" : "var(--bad)";
+
+function results(){
+  state.screen="res";
+  const r = compute(), v = verdictFor(r.total);
+  const R = 84, C = 2*Math.PI*R;
+  const best = Object.entries(r.cats).map(([k,c])=>[k,c.e,Math.round(c.sum/c.n*100)]).sort((a,b)=>b[2]-a[2]);
+  $(`
+  <div class="card verdict">
+    <p class="muted"><b>${esc(nm(0))}</b> 💞 <b>${esc(nm(1))}</b></p>
+    <div class="score">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>
+        <circle id="ring" cx="100" cy="100" r="${R}" fill="none" stroke="${col(r.total)}" stroke-width="16" stroke-linecap="round"
+          stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.4s ease"/>
+      </svg>
+      <div class="num"><b id="pct">0%</b><span class="muted">zgodności</span></div>
+    </div>
+    <h2>${v[1]} ${v[2]}</h2>
+    <p>${v[3]}</p>
+    <p class="muted" style="margin-top:12px">Najbardziej zgodni jesteście w kategorii <b>${best[0][1]} ${best[0][0]}</b> (${best[0][2]}%), a najmniej w <b>${best.at(-1)[1]} ${best.at(-1)[0]}</b> (${best.at(-1)[2]}%).</p>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Wyniki w kategoriach</h2>
+    ${best.map(([k,e,p])=>`
+      <div class="bar"><div class="top"><span>${e} ${k}</span><span>${p}%</span></div>
+      <div class="track"><i style="width:${p}%;background:${col(p)}"></i></div></div>`).join("")}
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <h2>Odpowiedzi</h2>
+    <div class="tabs">
+      <button data-t="all" class="${state.tab==="all"?"on":""}">Wszystkie</button>
+      <button data-t="same" class="${state.tab==="same"?"on":""}">Zgodne</button>
+      <button data-t="diff" class="${state.tab==="diff"?"on":""}">Różne</button>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <button class="btn" id="shareLink">🔗 Skopiuj link do wyniku</button>
+  <button class="btn ghost" id="share">Skopiuj wynik jako tekst</button>
+  <button class="btn ghost" id="again">Zagrajcie jeszcze raz</button>`);
+
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    ring.style.strokeDashoffset = C * (1 - r.total/100);
+    let t0 = performance.now();
+    (function tick(t){ const k = Math.min(1,(t-t0)/1400); pct.textContent = Math.round(r.total*k)+"%"; if(k<1) requestAnimationFrame(tick); })(t0);
+  }));
+
+  const list = () => {
+    const f = r.items.filter(x => state.tab==="all" || (state.tab==="same" ? x.s===1 : x.s<1));
+    document.getElementById("list").innerHTML = f.length ? f.map(x=>`
+      <div class="item">
+        <div class="mark">${x.s===1?"✅":x.s>0?"🟡":"❌"}</div>
+        <div class="qq">${x.q.e} ${x.q.q}</div>
+        <div class="aa">${esc(nm(0))}: <b>${esc(x.q.o[x.a])}</b> · ${esc(nm(1))}: <b>${esc(x.q.o[x.b])}</b></div>
+      </div>`).join("") : `<p class="muted">Nic tu nie ma.</p>`;
+  };
+  list();
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+    state.tab = b.dataset.t;
+    document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+    list();
+  });
+  again.onclick = reset;
+  shareLink.onclick = () => {
+    const l = resultLink();
+    navigator.share ? navigator.share({title:"Nasz wynik", text:`${nm(0)} i ${nm(1)}: ${r.total}% zgodności 💘`, url:l}).catch(()=>{}) : copy(l,"Link do wyniku skopiowany!");
+  };
+  share.onclick = () => {
+    const txt = `💘 ${nm(0)} i ${nm(1)}: ${r.total}% zgodności! ${v[1]} ${v[2]}\n` +
+      best.map(([k,e,p])=>`${e} ${k}: ${p}%`).join("\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject())
+      .then(()=>toast("Skopiowano!")).catch(()=>prompt("Skopiuj wynik:", txt));
+  };
+}
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),1600); }
+
+const hs = readHash();
+if(hs==="ok" && state.mode==="result") results();
+else if(hs==="ok") start();
+else if(hs==="old") start("Ten link pochodzi ze starszej wersji pytań i już nie działa. Poproś o nowy.");
+else if(hs==="bad") start("Ten link jest nieprawidłowy lub uszkodzony.");
+else start();
+window.addEventListener("hashchange", () => location.reload());
+</script>
+</body>
+</html>
